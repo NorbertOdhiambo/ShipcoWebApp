@@ -1,4 +1,8 @@
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
+
+const AdminApp = lazy(() =>
+  import("./admin/AdminApp").then((module) => ({ default: module.AdminApp })),
+);
 
 type Service = {
   slug: string;
@@ -1751,6 +1755,7 @@ export default function App() {
     return () => window.removeEventListener("popstate", update);
   }, []);
   useEffect(() => {
+    if (path.startsWith("/admin")) return;
     const title: Record<string, string> = {
       "/": "Shipco Global Ltd | Logistics, Thoughtfully Coordinated",
       "/about": "About Us | Shipco Global Ltd",
@@ -1798,6 +1803,20 @@ export default function App() {
     setMeta('meta[property="og:title"]', "property", "og:title", document.title);
     setMeta('meta[property="og:description"]', "property", "og:description", pageDescription);
   }, [path]);
+  if (path.startsWith("/admin")) {
+    return (
+      <Suspense
+        fallback={
+          <div className="admin-route-loading">
+            <span>S</span>
+            <p>Loading Shipco Administration…</p>
+          </div>
+        }
+      >
+        <AdminApp path={path} />
+      </Suspense>
+    );
+  }
   if (path === "/") return <Home />;
   if (path === "/about") return <About />;
   if (path === "/services") return <Services />;

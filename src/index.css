@@ -12,6 +12,32 @@
   --line: rgba(5, 5, 5, 0.14);
 }
 
+.admin-route-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  background: #f4f5f3;
+  color: #555853;
+  font-family: "DM Sans", sans-serif;
+}
+.admin-route-loading span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: #8c0000;
+  color: #fff;
+  font-family: "Manrope";
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 700;
+}
+.admin-route-loading p {
+  font-size: 11px;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
