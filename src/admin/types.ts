@@ -1,17 +1,4 @@
-export type Permission =
-  | "dashboard.view"
-  | "website.view"
-  | "website.manage"
-  | "enquiries.view"
-  | "enquiries.manage"
-  | "recruitment.view"
-  | "recruitment.manage"
-  | "cargo.view"
-  | "cargo.manage"
-  | "administrators.view"
-  | "administrators.manage"
-  | "audit.view"
-  | "settings.manage";
+export type Permission = string;
 
 export interface AdminRole {
   id: string;
@@ -26,6 +13,10 @@ export interface AdminUser {
   email: string;
   initials: string;
   role: AdminRole;
+  roles?: AdminRole[];
+  permissions?: Permission[];
+  status?: string;
+  profile?: { phone?: string; job_title?: string };
 }
 
 export interface AdminNotification {
@@ -85,7 +76,7 @@ export interface ApiValidationError {
 }
 
 export interface AuthState {
-  status: "idle" | "loading" | "authenticated" | "unauthenticated" | "error";
+  status: "initialising" | "loading" | "authenticated" | "unauthenticated" | "unavailable" | "error" | "demo";
   user: AdminUser | null;
   error: string | null;
 }

@@ -1,4 +1,5 @@
 import { FormEvent, lazy, ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { contactPayload, quotePayload } from "./api/publicForms";
 
 const AdminApp = lazy(() =>
   import("./admin/AdminApp").then((module) => ({ default: module.AdminApp })),
@@ -1424,6 +1425,8 @@ function Quote() {
   const [loading, setLoading] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Typed payload readiness only; deliberately do not transmit or retain personal data.
+    quotePayload(event.currentTarget);
     setLoading(true);
     window.setTimeout(() => {
       setLoading(false);
@@ -1499,7 +1502,7 @@ function Quote() {
               </div>
               <label>
                 Service required *
-                <select required defaultValue={requestedService}>
+                <select name="service" required defaultValue={requestedService}>
                   <option value="" disabled>
                     Select a service
                   </option>
@@ -1513,6 +1516,7 @@ function Quote() {
               <label>
                 Cargo description *
                 <textarea
+                  name="cargo_description"
                   required
                   rows={3}
                   placeholder="What are you moving? Include dimensions, handling needs or quantity where known."
@@ -1520,31 +1524,32 @@ function Quote() {
               </label>
               <div className="two-fields">
                 <label>
-                  Origin *<input required placeholder="City or country" />
+                  Origin *<input name="origin" required placeholder="City or country" />
                 </label>
                 <label>
-                  Destination *<input required placeholder="City or country" />
+                  Destination *<input name="destination" required placeholder="City or country" />
                 </label>
               </div>
               <div className="two-fields">
                 <label>
                   Estimated weight or volume
-                  <input placeholder="Optional" />
+                  <input name="weight_or_volume" placeholder="Optional" />
                 </label>
                 <label>
                   Preferred shipment date
-                  <input type="date" />
+                  <input name="preferred_date" type="date" />
                 </label>
               </div>
               <label>
                 Additional information
                 <textarea
+                  name="additional_information"
                   rows={4}
                   placeholder="Share any timing, documentation or delivery considerations."
                 />
               </label>
               <label className="check">
-                <input type="checkbox" required />
+                <input name="preview_acknowledgement" type="checkbox" required />
                 <span>
                   I understand this is a frontend preview and my information will not be transmitted
                   or stored.
@@ -1566,6 +1571,8 @@ function Contact() {
   const [loading, setLoading] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Typed payload readiness only; deliberately do not transmit or retain personal data.
+    contactPayload(event.currentTarget);
     setLoading(true);
     window.setTimeout(() => {
       setLoading(false);
@@ -1659,7 +1666,7 @@ function Contact() {
               </div>
               <label>
                 Enquiry type *
-                <select required defaultValue="">
+                <select name="enquiry_type" required defaultValue="">
                   <option value="" disabled>
                     Select a service
                   </option>
@@ -1676,13 +1683,14 @@ function Contact() {
               <label>
                 How can we help? *
                 <textarea
+                  name="message"
                   required
                   rows={5}
                   placeholder="Include the cargo type, origin, destination and timing if known."
                 />
               </label>
               <label className="check">
-                <input type="checkbox" required />
+                <input name="preview_acknowledgement" type="checkbox" required />
                 <span>
                   I understand this is a prototype form and no personal information will be
                   submitted or stored.

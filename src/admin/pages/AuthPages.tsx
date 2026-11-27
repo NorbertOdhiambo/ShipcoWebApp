@@ -1,4 +1,9 @@
-import { FormEvent, useState } from "react";
+import { useAuth } from "../auth/AuthProvider";
+import { demoMode, safeDestination } from "../auth/state";
+import { authService } from "../api/auth";
+import { AdminApiError, adminApiConfig } from "../api/client";
+import { adminNavigate } from "../components/AdminShell";
+import { FormEvent, useEffect, useState } from "react";
 import { AdminIcon } from "../components/AdminIcon";
 import { AdminLink } from "../components/AdminShell";
 
@@ -32,17 +37,22 @@ function AuthAside() {
 }
 
 export function AdminLogin() {
+  const auth = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (demoMode) { setMessage("Use the explicit demonstration link. Demo mode does not authenticate administrators."); return; }
+    const data = new FormData(event.currentTarget);
     setLoading(true);
     setMessage("");
-    window.setTimeout(() => {
-      setLoading(false);
-      setMessage("Authentication is not connected. No credentials were transmitted or stored.");
-    }, 700);
+    try {
+      await auth.login({ email: String(data.get("email")).trim(), password: String(data.get("password")), remember: data.get("remember") === "on" });
+      adminNavigate(safeDestination(new URLSearchParams(window.location.search).get("redirect")));
+    } catch (error) {
+      setMessage(error instanceof AdminApiError ? [error.message, ...Object.values(error.errors ?? {}).flat()].join(" ") : "Unable to verify authentication.");
+    } finally { setLoading(false); }
   }
   return (
     <div className="admin-auth-page">
@@ -59,19 +69,21 @@ export function AdminLogin() {
           </p>
           <div className="admin-auth-notice">
             <span />
-            <p>Frontend interface only · Laravel Sanctum is not connected</p>
+            <p>{demoMode ? "Explicit demonstration mode · not real authentication" : adminApiConfig.connected ? "Configured Laravel API · session verification required" : "Authentication unavailable · Laravel API not configured"}</p>
           </div>
+          {demoMode && <AdminLink to="/admin" onClick={() => { void auth.refresh(); }} className="admin-back-link">Open explicitly enabled frontend demonstration</AdminLink>}
+          {(auth.error && !message) && <p role="alert">{auth.error}</p>}
           <form onSubmit={submit}>
             <label>
               Email address
-              <input required type="email" autoComplete="email" placeholder="name@shipcoltd.com" />
+              <input name="email" required type="email" autoComplete="email" placeholder="name@shipcoltd.com" />
             </label>
             <label>
               Password
               <div className="admin-password-field">
                 <input
                   required
-                  minLength={8}
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                 />
@@ -86,7 +98,7 @@ export function AdminLogin() {
             </label>
             <div className="admin-auth-options">
               <label className="admin-checkbox">
-                <input type="checkbox" />
+                <input name="remember" type="checkbox" />
                 <span>Remember me</span>
               </label>
               <AdminLink to="/admin/forgot-password">Forgot password?</AdminLink>
@@ -113,13 +125,14 @@ export function AdminLogin() {
 export function AdminForgotPassword() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [message, setMessage] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
-    window.setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 650);
+    const email = String(new FormData(event.currentTarget).get("email")).trim();
+    setLoading(true); setMessage("");
+    try { await authService.forgotPassword(email); setSubmitted(true); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Recovery service unavailable."); }
+    finally { setLoading(false); }
   }
   return (
     <div className="admin-auth-page">
@@ -136,10 +149,9 @@ export function AdminForgotPassword() {
               <span>
                 <AdminIcon name="mail" />
               </span>
-              <h2>Interface request complete.</h2>
+              <h2>Request accepted.</h2>
               <p>
-                No email was sent. Laravel Mail and secure reset tokens will be connected in a later
-                stage.
+                If this address is eligible, reset instructions will be provided.
               </p>
               <AdminLink to="/admin/login" className="admin-primary-button">
                 Return to login <AdminIcon name="arrow" />
@@ -155,12 +167,14 @@ export function AdminForgotPassword() {
                 <label>
                   Email address
                   <input
+                    name="email"
                     required
                     type="email"
                     autoComplete="email"
                     placeholder="name@shipcoltd.com"
                   />
                 </label>
+                {message && <p role="alert">{message}</p>}
                 <button className="admin-primary-button" disabled={loading}>
                   {loading ? "Preparing request…" : "Request reset instructions"}{" "}
                   <AdminIcon name="arrow" />
@@ -180,16 +194,28 @@ export function AdminForgotPassword() {
 export function AdminInvitation() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const token = new URLSearchParams(window.location.search).get("token") ?? "";
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!token) { setMessage("An invitation token is required."); return; }
+    setLoading(true);
+    authService.validateInvitation(token).then((result) => { if (active) setEmail(result.data.email); })
+      .catch((error) => { if (active) setMessage(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token]);
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    if (data.get("password") !== data.get("confirmation")) {
-      setMessage("The password confirmation does not match.");
-      return;
-    }
-    setMessage(
-      "The interface is valid. No invitation was accepted because the Laravel invitation service is not connected.",
-    );
+    if (data.get("password") !== data.get("confirmation")) { setMessage("The password confirmation does not match."); return; }
+    setLoading(true);
+    try {
+      await authService.acceptInvitation({ token, password: String(data.get("password")), password_confirmation: String(data.get("confirmation")) });
+      setEmail(""); setMessage("Invitation accepted by the server. Please sign in.");
+    } catch (error) { setMessage(error instanceof AdminApiError ? [error.message, ...Object.values(error.errors ?? {}).flat()].join(" ") : "Invitation service unavailable."); }
+    finally { setLoading(false); }
   }
   return (
     <div className="admin-auth-page">
@@ -202,16 +228,15 @@ export function AdminInvitation() {
           <span className="admin-kicker">ADMINISTRATOR INVITATION</span>
           <h1>Complete your account.</h1>
           <p>
-            This demonstration shows the future invitation acceptance experience. Invitation
-            validity will be verified by Laravel.
+            An invitation must be validated by the Laravel service before account creation.
           </p>
           <form onSubmit={submit}>
             <label>
               Invited email
-              <input readOnly value="invited.user@shipcoltd.com" aria-describedby="demo-email" />
+              <input name="email" readOnly value={email} aria-describedby="demo-email" />
             </label>
             <small id="demo-email" className="admin-field-help">
-              Demonstration email only.
+              Loaded only after server validation.
             </small>
             <label>
               Set password
@@ -247,8 +272,8 @@ export function AdminInvitation() {
                 {message}
               </div>
             )}
-            <button className="admin-primary-button">
-              Validate invitation form <AdminIcon name="arrow" />
+            <button className="admin-primary-button" disabled={loading || !email}>
+              {loading ? "Checking invitation…" : "Accept invitation"} <AdminIcon name="arrow" />
             </button>
           </form>
           <AdminLink to="/admin/login" className="admin-back-link">

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { createDemoUser } from "./demoData";
-import type { AdminRole } from "./types";
+import { useEffect } from "react";
+import { AuthProvider, useAuth } from "./auth/AuthProvider";
+import { ProtectedAdminRoute } from "./auth/ProtectedAdminRoute";
+import { demoMode } from "./auth/state";
 import { AdminShell } from "./components/AdminShell";
 import { AdminForgotPassword, AdminInvitation, AdminLogin } from "./pages/AuthPages";
 import { Dashboard } from "./pages/Dashboard";
@@ -13,7 +14,11 @@ import {
 import "./admin.css";
 
 export function AdminApp({ path }: { path: string }) {
-  const [user, setUser] = useState(createDemoUser());
+  return <AuthProvider><AdminContent path={path} /></AuthProvider>;
+}
+
+function AdminContent({ path }: { path: string }) {
+  const { user, changeRole } = useAuth();
 
   useEffect(() => {
     const titles: Record<string, string> = {
@@ -32,16 +37,16 @@ export function AdminApp({ path }: { path: string }) {
   if (path === "/admin/forgot-password") return <AdminForgotPassword />;
   if (path === "/admin/invitation") return <AdminInvitation />;
 
-  const changeRole = (role: AdminRole) => setUser(createDemoUser(role));
+  if (!user) return <ProtectedAdminRoute><span /></ProtectedAdminRoute>;
   let page = <ModulePlaceholder path={path} />;
-  if (path === "/admin") page = <Dashboard user={user} onRoleChange={changeRole} />;
+  if (path === "/admin") page = demoMode ? <Dashboard user={user} onRoleChange={changeRole} /> : <section className="admin-panel admin-security-card"><h2>Welcome, {user.displayName}</h2><p>Your session was verified by the configured API. Operational dashboard data is not connected.</p></section>;
   if (path === "/admin/notifications") page = <NotificationsPage user={user} />;
   if (path === "/admin/account-security") page = <AccountSecurity />;
   if (path === "/admin/profile") page = <ProfilePage user={user} />;
 
   return (
-    <AdminShell path={path} user={user}>
+    <ProtectedAdminRoute><AdminShell path={path} user={user}>
       {page}
-    </AdminShell>
+    </AdminShell></ProtectedAdminRoute>
   );
 }

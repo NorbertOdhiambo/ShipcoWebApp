@@ -1,3 +1,4 @@
+import { demoMode } from "../auth/state";
 import { FormEvent, useState } from "react";
 import { demoNotifications, hasPermission } from "../demoData";
 import type { AdminUser } from "../types";
@@ -111,7 +112,7 @@ export function AccountSecurity() {
 }
 
 export function NotificationsPage({ user }: { user: AdminUser }) {
-  const [items, setItems] = useState(demoNotifications);
+  const [items, setItems] = useState(demoMode ? demoNotifications : []);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const permitted = items.filter((item) => hasPermission(user, item.permission));
   const visible = permitted.filter((item) => filter === "all" || !item.read);
@@ -210,7 +211,7 @@ export function ProfilePage({ user }: { user: AdminUser }) {
       <section className="admin-panel admin-profile-page">
         <div className="profile-avatar-large">{user.initials}</div>
         <div>
-          <span>DEMONSTRATION ADMINISTRATOR</span>
+          <span>{demoMode ? "DEMONSTRATION ADMINISTRATOR" : "AUTHENTICATED ADMINISTRATOR"}</span>
           <h2>{user.displayName}</h2>
           <p>{user.email}</p>
           <strong>{user.role.name}</strong>

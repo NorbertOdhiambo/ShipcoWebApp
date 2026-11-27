@@ -346,4 +346,4 @@ export const adminNavigation: AdminNavItem[] = [
 ];
 
 export const hasPermission = (user: AdminUser, permission?: Permission) =>
-  !permission || user.role.permissions.includes(permission);
+  !permission || (user.permissions ?? user.roles?.flatMap((role) => role.permissions) ?? user.role.permissions).includes(permission);

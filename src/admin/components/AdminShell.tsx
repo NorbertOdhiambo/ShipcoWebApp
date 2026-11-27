@@ -1,3 +1,5 @@
+import { demoMode } from "../auth/state";
+import { useAuth } from "../auth/AuthProvider";
 import { ReactNode, useMemo, useState } from "react";
 import { adminNavigation, demoNotifications, hasPermission } from "../demoData";
 import type { AdminNotification, AdminUser } from "../types";
@@ -61,6 +63,7 @@ export function AdminShell({
   user: AdminUser;
   children: ReactNode;
 }) {
+  const auth = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState<string[]>(() =>
@@ -68,7 +71,7 @@ export function AdminShell({
       .filter((item) => item.children?.some((child) => path.startsWith(child.path)))
       .map((item) => item.path),
   );
-  const [notifications, setNotifications] = useState<AdminNotification[]>(demoNotifications);
+  const [notifications, setNotifications] = useState<AdminNotification[]>(demoMode ? demoNotifications : []);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -169,8 +172,8 @@ export function AdminShell({
         <div className="admin-sidebar-foot">
           <span className="demo-dot" />
           <div>
-            <strong>Frontend demonstration</strong>
-            <small>Laravel API not connected</small>
+            <strong>{demoMode ? "Frontend demonstration" : "API session verified"}</strong>
+            <small>{demoMode ? "Not a real administrator session" : "Authorization enforced by Laravel"}</small>
           </div>
         </div>
       </aside>
@@ -308,9 +311,7 @@ export function AdminShell({
                   <AdminLink to="/admin/account-security#password" onClick={closeOverlays}>
                     Change Password
                   </AdminLink>
-                  <AdminLink to="/admin/login" className="sign-out-link" onClick={closeOverlays}>
-                    Sign Out <small>UI only</small>
-                  </AdminLink>
+                  <button className="sign-out-link" onClick={() => { closeOverlays(); void auth.logout(); }}>Sign Out</button>
                 </div>
               )}
             </div>
